@@ -1,4 +1,5 @@
 # Tested with Python 3.13 (team to confirm the official version)
+# RAG evaluation and regression tests also verified with Python 3.11.9
 pymupdf==1.28.2
 pymupdf4llm==1.28.2
 python-docx==1.2.0
@@ -9,14 +10,15 @@ sentence-transformers==5.1.2
 einops==0.8.2
 chromadb==1.5.9
 pytest==9.0.2
-datasets==3.6.0
+datasets==4.0.0
 huggingface-hub==0.36.2
 transformers==4.57.6
 tokenizers==0.22.2
-ragas==0.2.15
+ragas==0.4.4
 ollama==0.6.3
 langgraph==1.2.18
 langgraph-sdk==0.4.10
 langgraph-prebuilt==1.1.1
 langchain-core==1.7.3
 langchain-ollama==1.1.0
+streamlit==1.68.0
