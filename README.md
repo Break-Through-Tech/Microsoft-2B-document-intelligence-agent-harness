@@ -38,12 +38,7 @@ git clone https://github.com/Break-Through-Tech/Microsoft-2B-document-intelligen
 cd Microsoft-2B-document-intelligence-agent-harness
 ```
 
-The December 15 dependency updates and evaluation results were submitted in [PR #31](https://github.com/Break-Through-Tech/Microsoft-2B-document-intelligence-agent-harness/pull/31). If that PR has not yet been merged, use its branch to reproduce the updated evaluation:
-
-```bash
-git fetch origin
-git switch task-26-rag-evaluation
-```
+The December 15 dependency updates, evaluation results and final documentation were incorporated into `main` through [PR #31](https://github.com/Break-Through-Tech/Microsoft-2B-document-intelligence-agent-harness/pull/31). The instructions below use the main branch.
 
 ### 2. Create a virtual environment
 
@@ -69,7 +64,7 @@ ollama pull qwen2.5:3b
 ollama list
 ```
 
-The updated requirements in PR #31 include RAGAS 0.4.4, datasets 4.0.0, huggingface-hub 0.36.2 and Streamlit 1.68.0. These versions were used in the final local review. A clean installation on every supported platform has not been verified. If Ollama is not running, open the Ollama application or start `ollama serve` in a separate terminal.
+The updated requirements in `main` include RAGAS 0.4.4, datasets 4.0.0, huggingface-hub 0.36.2 and Streamlit 1.68.0. These versions were used in the final local review. A clean installation on every supported platform has not been verified. If Ollama is not running, open the Ollama application or start `ollama serve` in a separate terminal.
 
 The Nomic embedding model is loaded through Sentence Transformers on first use. The repository includes the synthetic documents in `data/` and a prebuilt ChromaDB index in `chroma_db/` (collection `northstar_docs`). Keep the index in place for the initial demo. The initial model loading may take longer than subsequent queries.
 
@@ -172,6 +167,34 @@ The Northstar University Knowledge Base is a fully synthetic corpus supplied for
 | Topics | Academic integrity, exams, admissions, attendance, financial aid, internships, library services, laboratory safety and campus services |
 | Location | `data/` |
 
+### Exploratory findings: corpus composition
+
+The following descriptive visualizations are based on the ten original documents in `data/` and the dataset description in the [Challenge Project Overview](Challenge-Project-Overview.md). User-uploaded documents are excluded.
+
+**Figure 1. Document format distribution (n = 10).**
+
+```mermaid
+pie showData
+    title Original corpus by file format
+    "PDF (70%)" : 7
+    "DOCX (30%)" : 3
+```
+
+**Insight:** Seven of the ten documents are PDFs, while three are Word files. This mixed-format corpus requires format-specific extraction before documents can be processed by a common chunking and embedding pipeline.
+
+**Figure 2. Policy version distribution (n = 10).**
+
+```mermaid
+pie showData
+    title Original corpus by version status
+    "Current 2026 (90%)" : 9
+    "Superseded 2025 (10%)" : 1
+```
+
+**Insight:** The 2025 examination and grading policy coexists with its 2026 replacement. Semantic similarity alone may retrieve obsolete policy text. This motivates version-aware evidence filtering; the prototype excludes filenames containing `2025`, a corpus-specific rule that should not be generalized without explicit version metadata.
+
+### Preprocessing and assumptions
+
 The main data challenge was unstructured text with different formats and document versions. Preparation focused on extracting text and metadata, preserving source information, chunking, and indexing rather than conventional tabular EDA. The ingestion code uses PyMuPDF/PyMuPDF4LLM for PDFs, MarkItDown and python-docx for Word documents, and a text decoder for TXT uploads. The upload pipeline uses a recursive character splitter with 550-character chunks and 75-character overlap.
 
 Content-hash identifiers and upsert operations make repeated indexing more reliable and help remove stale records. Preserving filenames and available page or section information supports source attribution.
@@ -207,6 +230,19 @@ flowchart TD
 | User interface | Streamlit |
 | Evaluation | pytest, RAGAS faithfulness and qualitative review |
 
+### Rationale for the selected tools
+
+| Method or tool | Why it fits this challenge |
+| --- | --- |
+| RAG and Nomic embeddings | Retrieve semantically related policy passages instead of relying on keyword matching or the model's pretrained knowledge alone. |
+| ChromaDB | Persistent local vector storage supports similarity search and associated source metadata without a separate database service. |
+| Qwen2.5 3B and Ollama | A compact pretrained model and local inference meet the challenge's local-only requirement without a paid external model API. |
+| PyMuPDF, PyMuPDF4LLM, MarkItDown and python-docx | Handle the corpus's mixed document formats while retaining available source and page metadata. |
+| LangGraph and Streamlit | Separate retrieval, evidence checking and answer generation into a conditional workflow, and expose results through an interactive Python interface. |
+| pytest and RAGAS | Complement deterministic software checks with an estimate of answer grounding; qualitative review is still needed for relevance and citations. |
+
+These choices align with the recommended challenge stack. They were not established as optimal through a controlled comparison with alternative tools or models.
+
 The evidence gate routes the workflow to answer generation only when qualifying chunks are available. Otherwise, it returns an insufficient-evidence response without generating an unsupported answer through the LLM. The answer and retrieved passages are displayed in the interface for inspection.
 
 ## 📈 Results & Key Findings
@@ -233,11 +269,13 @@ The final review resolved an import compatibility issue between RAGAS 0.2.15 and
 
 The earlier committed baseline recorded 1.0000 faithfulness for two scored responses. The updated run scored three responses; the means are not directly comparable as the evaluated sets differ. Faithfulness estimates whether claims are supported by retrieved context, not overall answer accuracy or the refusal success rate. The evaluator scores only answerable questions that generated responses; the two refusal cases were checked separately.
 
+### Discussion and reflection
+
 Qualitative review found that Q1 and Q3 addressed their questions and retrieved relevant policy passages. Q2 retrieved relevant academic integrity information, but focused on an instructor's reporting process rather than the student's role. The reference answer for Q2 also describes the instructor's process. This illustrates why grounding alone does not guarantee relevance. The reviewed examples included document and section citations, but exhaustive claim-level citation accuracy was not measured.
 
 The Streamlit demo was also checked with a cited answer about academic integrity sanctions and an insufficient-evidence response about interplanetary travel.
 
-**Artifacts:** the updated `results/ragas-baseline.csv`, `results/ragas-baseline.json`, and `results/task-26-review.md` are included in [PR #31](https://github.com/Break-Through-Tech/Microsoft-2B-document-intelligence-agent-harness/pull/31), submitted for team review. The original baseline remains available in Git history. Results may vary across runs and environments.
+**Artifacts:** the updated `results/ragas-baseline.csv`, `results/ragas-baseline.json`, and `results/task-26-review.md` are available in `main` following the merge of [PR #31](https://github.com/Break-Through-Tech/Microsoft-2B-document-intelligence-agent-harness/pull/31). The original baseline remains available in Git history. Results may vary across runs and environments.
 
 ## 🚀 Next Steps
 
@@ -249,7 +287,9 @@ The Streamlit demo was also checked with a cited answer about academic integrity
 
 ## 📝 License
 
-No license file is present in the reviewed repository snapshot. Licensing and redistribution terms are pending confirmation with the challenge advisor and program. No new license is asserted here.
+This project was developed for educational and research purposes as part of the Break Through Tech AI Studio program in collaboration with Microsoft.
+
+The proposed license is the [MIT License](https://opensource.org/license/mit), subject to approval by the Challenge Advisor and the relevant rights holders. Until approval is obtained, no open-source license is granted.
 
 ## 📄 References
 
